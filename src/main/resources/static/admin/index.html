@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101113">
+  <title>BetaBank — администрирование</title>
+  <link rel="stylesheet" href="/app/styles.css">
+  <link rel="stylesheet" href="/admin/styles.css">
+  <script src="/admin/admin.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/admin/index.html" aria-label="BetaBank — панель администратора">
+        <span class="brand-mark" aria-hidden="true">β</span>
+        <span>BetaBank<small>панель администратора</small></span>
+      </a>
+      <nav aria-label="Разделы панели">
+        <a href="#overview" class="nav-link active">Обзор</a>
+        <a href="#users" class="nav-link">Пользователи</a>
+        <a href="#accounts" class="nav-link">Счета</a>
+        <a href="#create" class="nav-link">Создание</a>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="demo-dot" aria-hidden="true"></span>
+        <span>Учебный режим<br><small>Управление тестовыми данными</small></span>
+      </div>
+    </aside>
+
+    <div class="content-wrap">
+      <header class="topbar">
+        <div class="topbar-title">BetaBank <span class="topbar-separator">/</span> Администрирование</div>
+        <div class="topbar-actions">
+          <span id="admin-name" class="user-name">Загрузка...</span>
+          <button id="logout-button" type="button" class="text-button">Выйти</button>
+        </div>
+      </header>
+
+      <main id="overview" class="main-content">
+        <div class="intro">
+          <div>
+            <p class="eyebrow">УПРАВЛЕНИЕ СИСТЕМОЙ</p>
+            <h1>Панель администратора</h1>
+            <p class="muted">Клиенты и счета учебного банка.</p>
+          </div>
+          <span class="safe-badge">Учебная система</span>
+        </div>
+        <div id="page-message" class="notice" role="status" hidden></div>
+
+        <section class="admin-summary" aria-label="Сводка">
+          <div><span>Пользователей</span><strong id="user-count">—</strong></div>
+          <div><span>Клиентских счетов</span><strong id="account-count">—</strong></div>
+          <div><span>Активных счетов</span><strong id="active-account-count">—</strong></div>
+        </section>
+
+        <section id="users" class="section-block">
+          <div class="section-heading">
+            <div><p class="eyebrow">УЧЁТНЫЕ ЗАПИСИ</p><h2>Пользователи</h2></div>
+            <button id="refresh-button" class="text-button" type="button">Обновить</button>
+          </div>
+          <div class="panel table-panel">
+            <p class="mobile-table-hint">Прокрутите таблицу вправо, чтобы увидеть действия.</p>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>Пользователь</th><th>Роль</th><th>Состояние</th><th>Действие</th></tr></thead>
+                <tbody id="user-rows"><tr><td colspan="4">Загрузка...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="accounts" class="section-block">
+          <div class="section-heading"><div><p class="eyebrow">БАНКОВСКИЕ ДАННЫЕ</p><h2>Счета</h2></div></div>
+          <div class="panel table-panel">
+            <p class="mobile-table-hint">Прокрутите таблицу вправо, чтобы изменить состояние счёта.</p>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>Номер счёта</th><th>Владелец</th><th>Остаток</th><th>Состояние</th><th>Действие</th></tr></thead>
+                <tbody id="account-rows"><tr><td colspan="5">Загрузка...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="create" class="section-block">
+          <div class="section-heading"><div><p class="eyebrow">УЧЕБНЫЕ ДАННЫЕ</p><h2>Создать запись</h2></div></div>
+          <div class="form-grid">
+            <div class="panel">
+              <h3>Новый клиент</h3>
+              <p class="muted">Создайте учётную запись с доступом к клиентскому кабинету.</p>
+              <form id="create-user-form">
+                <label for="new-full-name">Имя клиента</label>
+                <input id="new-full-name" maxlength="200" required>
+                <label for="new-login">Логин</label>
+                <input id="new-login" pattern="[A-Za-z0-9._-]{3,100}" autocomplete="off" required>
+                <label for="new-password">Пароль</label>
+                <input id="new-password" type="password" minlength="12" maxlength="100" autocomplete="new-password" required>
+                <button type="submit" class="primary-button">Создать клиента <span aria-hidden="true">→</span></button>
+              </form>
+            </div>
+            <div class="panel">
+              <h3>Новый счёт</h3>
+              <p class="muted">Начальный остаток задаётся только для учебного сценария.</p>
+              <form id="create-account-form">
+                <label for="account-owner">Клиент</label>
+                <select id="account-owner" required></select>
+                <label for="new-account-number">Номер счёта</label>
+                <input id="new-account-number" pattern="[0-9]{20}" maxlength="20" inputmode="numeric" placeholder="20 цифр" required>
+                <label for="opening-balance">Начальный остаток, ₽</label>
+                <input id="opening-balance" inputmode="decimal" value="0,00" required>
+                <button type="submit" class="primary-button">Создать счёт <span aria-hidden="true">→</span></button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>
