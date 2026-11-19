@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101113">
+  <title>BetaBank — личный кабинет</title>
+  <link rel="stylesheet" href="/app/styles.css">
+  <script src="/app/app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/app/index.html" aria-label="BetaBank — главная">
+        <span class="brand-mark" aria-hidden="true">β</span>
+        <span>BetaBank<small>учебный онлайн-банк</small></span>
+      </a>
+      <nav aria-label="Основная навигация">
+        <a href="#overview" class="nav-link active">Обзор</a>
+        <a href="#accounts" class="nav-link">Мои счета</a>
+        <a href="#transfer" class="nav-link">Перевод</a>
+        <a href="#history" class="nav-link">История</a>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="demo-dot" aria-hidden="true"></span>
+        <span>Учебный режим<br><small>Без реальных платежей</small></span>
+      </div>
+    </aside>
+
+    <div class="content-wrap">
+      <header class="topbar">
+        <div class="topbar-title">Личный кабинет <span class="topbar-separator">/</span> Обзор</div>
+        <div class="topbar-actions">
+          <span id="user-name" class="user-name">Загрузка...</span>
+          <button id="logout-button" type="button" class="text-button">Выйти</button>
+        </div>
+      </header>
+
+      <main id="overview" class="main-content">
+        <div class="intro">
+          <div>
+            <p class="eyebrow">ДОБРО ПОЖАЛОВАТЬ</p>
+            <h1>Ваши финансы</h1>
+            <p class="muted">Счета, переводы и история операций в одном месте.</p>
+          </div>
+          <span class="safe-badge">Учебная система</span>
+        </div>
+
+        <div id="page-error" class="notice error" role="alert" hidden></div>
+
+        <section class="summary" aria-label="Сводка">
+          <div class="summary-copy">
+            <span>На ваших счетах</span>
+            <strong id="total-balance">—</strong>
+            <small>Сумма остатков в рублях</small>
+          </div>
+          <div class="summary-decor" aria-hidden="true"><span></span><span></span><span></span></div>
+        </section>
+
+        <section id="accounts" class="section-block">
+          <div class="section-heading">
+            <div><p class="eyebrow">ВАШИ ДАННЫЕ</p><h2>Счета</h2></div>
+            <span id="account-count" class="count-pill">—</span>
+          </div>
+          <div id="account-list" class="account-grid" aria-live="polite">
+            <p class="muted">Загружаем счета...</p>
+          </div>
+        </section>
+
+        <div class="lower-grid">
+          <section id="transfer" class="panel transfer-panel">
+            <div class="section-heading compact">
+              <div><p class="eyebrow">ОПЕРАЦИИ</p><h2>Новый перевод</h2></div>
+              <span class="panel-icon" aria-hidden="true">↗</span>
+            </div>
+            <p class="muted panel-intro">Перевод между счетами учебной системы.</p>
+            <form id="transfer-form">
+              <label for="source-account">Списать со счёта</label>
+              <select id="source-account" required></select>
+
+              <label for="target-account">Номер счёта получателя</label>
+              <input id="target-account" name="targetAccountNumber" inputmode="numeric" autocomplete="off"
+                     pattern="[0-9]{20}" maxlength="20" placeholder="20 цифр" required>
+              <p class="field-hint">Номер своего счёта можно скопировать из карточки выше.</p>
+
+              <label for="amount">Сумма, ₽</label>
+              <input id="amount" name="amount" inputmode="decimal" autocomplete="off"
+                     placeholder="0,00" required>
+
+              <button id="transfer-button" class="primary-button" type="submit">Перевести деньги <span aria-hidden="true">→</span></button>
+              <div id="transfer-message" class="notice" role="status" hidden></div>
+            </form>
+          </section>
+
+          <section id="history" class="panel history-panel">
+            <div class="section-heading compact">
+              <div><p class="eyebrow">АКТИВНОСТЬ</p><h2>История операций</h2></div>
+              <button id="refresh-button" class="text-button" type="button">Обновить</button>
+            </div>
+            <div id="history-list" class="history-list" aria-live="polite">
+              <p class="muted">Загружаем историю...</p>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>
