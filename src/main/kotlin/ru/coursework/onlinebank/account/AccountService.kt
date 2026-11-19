@@ -1,0 +1,46 @@
+package ru.coursework.onlinebank.account
+
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.stereotype.Service
+import java.math.BigDecimal
+
+data class AccountView(
+    val id: Long,
+    val accountNumber: String,
+    val currency: String,
+    val balance: BigDecimal,
+    val status: String
+)
+
+@Service
+class AccountService(private val jdbc: JdbcTemplate) {
+    fun findOwnAccounts(login: String): List<AccountView> = jdbc.query(
+        """
+        SELECT a.id, a.account_number, a.currency, a.balance, a.status
+        FROM account a JOIN bank_user u ON u.id = a.owner_id
+        WHERE u.login = ? ORDER BY a.id
+        """.trimIndent(),
+        { rs, _ ->
+            AccountView(
+                rs.getLong("id"), rs.getString("account_number"),
+                rs.getString("currency"), rs.getBigDecimal("balance"), rs.getString("status")
+            )
+        },
+        login
+    )
+
+    fun findOwnAccount(login: String, accountId: Long): AccountView? = jdbc.query(
+        """
+        SELECT a.id, a.account_number, a.currency, a.balance, a.status
+        FROM account a JOIN bank_user u ON u.id = a.owner_id
+        WHERE u.login = ? AND a.id = ?
+        """.trimIndent(),
+        { rs, _ ->
+            AccountView(
+                rs.getLong("id"), rs.getString("account_number"),
+                rs.getString("currency"), rs.getBigDecimal("balance"), rs.getString("status")
+            )
+        },
+        login, accountId
+    ).firstOrNull()
+}
