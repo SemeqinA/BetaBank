@@ -6,7 +6,7 @@
 
 ## Что нужно для запуска
 
-- JDK 17 (проект собирается с Java toolchain 17);
+- JDK 17–27; для запуска достаточно одной установленной JDK из этого диапазона;
 - Docker Desktop с запущенным Docker Engine;
 - свободные порты `5433` для PostgreSQL и `8080` для приложения.
 
@@ -20,7 +20,7 @@
    java -version
    ```
 
-   Для сборки нужен установленный JDK 17. Если ранее в этом окне PowerShell был задан неверный `JAVA_HOME`, удалите его командой `Remove-Item Env:JAVA_HOME -ErrorAction SilentlyContinue`. Затем задайте **путь к JDK 17 на своём компьютере**:
+   Если версия находится в диапазоне 17–27, можно переходить к следующему шагу. Если ранее в этом окне PowerShell был задан неверный `JAVA_HOME`, удалите его командой `Remove-Item Env:JAVA_HOME -ErrorAction SilentlyContinue`. Если Java не находится или версия не подходит, задайте **путь к подходящей JDK на своём компьютере**:
 
    ```powershell
    $env:JAVA_HOME = 'ПОЛНЫЙ_ПУТЬ_К_ВАШЕЙ_JDK'
@@ -29,7 +29,7 @@
    java -version
    ```
 
-   `Test-Path` должен вернуть `True`, а `java -version` — показать версию 17. В `JAVA_HOME` указывается папка JDK, а не путь к `java.exe`. Путь `C:\Program Files\Android\Android Studio\jbr` подходит только компьютеру, где установлен Android Studio именно в этой папке.
+   `Test-Path` должен вернуть `True`, а `java -version` — показать версию 17–27. В `JAVA_HOME` указывается папка JDK, а не путь к `java.exe`. Путь `C:\Program Files\Android\Android Studio\jbr` подходит только компьютеру, где установлен Android Studio именно в этой папке. Код приложения компилируется для Java 17, но отдельная установка JDK 17 при наличии более новой поддерживаемой версии не требуется.
 
 2. Запустите PostgreSQL:
 

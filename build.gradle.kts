@@ -8,10 +8,8 @@ plugins {
 group = "ru.coursework"
 version = "0.0.1-SNAPSHOT"
 
-java {
-	toolchain {
-		languageVersion = JavaLanguageVersion.of(17)
-	}
+tasks.withType<JavaCompile>().configureEach {
+	options.release = 17
 }
 
 repositories {
@@ -39,6 +37,7 @@ dependencies {
 
 kotlin {
 	compilerOptions {
+		jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
 		freeCompilerArgs.addAll("-Xjsr305=strict", "-Xannotation-default-target=param-property", "-Xemit-jvm-type-annotations")
 	}
 }

@@ -94,7 +94,7 @@ class TransferRepository(private val jdbc: JdbcTemplate) {
     fun lockAccounts(firstId: Long, secondId: Long): List<LockedAccount> = jdbc.query(
         """
         SELECT id, owner_id, balance, status FROM account
-        WHERE id IN (?, ?) ORDER BY id FOR UPDATE
+        WHERE id IN (?, ?) ORDER BY id FOR NO KEY UPDATE
         """.trimIndent(),
         { rs, _ -> LockedAccount(
             rs.getLong("id"), rs.getLong("owner_id"),
