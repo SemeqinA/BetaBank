@@ -14,14 +14,22 @@
 
 ## Как запустить
 
-1. Откройте PowerShell в папке проекта. Если `java -version` показывает Java 8, укажите путь к установленной JDK 17 или новее. На моём компьютере JDK 21 находится здесь:
+1. Откройте PowerShell в папке проекта и проверьте установленную Java:
 
    ```powershell
-   $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
-   $env:Path = "$env:JAVA_HOME\bin;$env:Path"
+   java -version
    ```
 
-   Если Java уже подходит, эти две команды можно пропустить. На другом компьютере путь в `JAVA_HOME` будет отличаться.
+   Если показана версия 17 или новее, переходите к следующему шагу. Если ранее в этом окне PowerShell был задан неверный `JAVA_HOME`, удалите его командой `Remove-Item Env:JAVA_HOME -ErrorAction SilentlyContinue` и повторите проверку. Если Java не найдена или версия ниже 17, задайте **путь к JDK на своём компьютере**:
+
+   ```powershell
+   $env:JAVA_HOME = 'ПОЛНЫЙ_ПУТЬ_К_ВАШЕЙ_JDK'
+   $env:Path = "$env:JAVA_HOME\bin;$env:Path"
+   Test-Path "$env:JAVA_HOME\bin\java.exe"
+   java -version
+   ```
+
+   `Test-Path` должен вернуть `True`. В `JAVA_HOME` указывается папка JDK, а не путь к `java.exe`. Путь `C:\Program Files\Android\Android Studio\jbr` подходит только компьютеру, где установлен Android Studio именно в этой папке.
 
 2. Запустите PostgreSQL:
 
