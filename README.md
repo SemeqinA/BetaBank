@@ -18,7 +18,7 @@ Gradle и PostgreSQL отдельно устанавливать не нужно
 
 ```powershell
 cd $HOME\Downloads
-git clone https://github.com/SemeqinA/BetaBank.git
+git clone https://github.com/SemeqinA/BetaBank.git BetaBank
 cd BetaBank
 ```
 
