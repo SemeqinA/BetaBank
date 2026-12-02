@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: online_bank
       POSTGRES_PASSWORD: online_bank_dev
     ports:
-      - "5433:5432"
+      - "127.0.0.1:15435:5432"
     volumes:
       - online_bank_data:/var/lib/postgresql/data
     healthcheck:
