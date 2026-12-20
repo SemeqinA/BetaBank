@@ -17,22 +17,24 @@ data class TransferView(
     val direction: String,
     val rejectionReason: String?,
     val createdAt: Instant,
-    val completedAt: Instant?
+    val completedAt: Instant?,
+    val category: Category?
 )
 
 @Service
 class TransferService(private val repository: TransferRepository) {
     @Transactional
-    fun create(login: String, sourceId: Long, targetId: Long, amount: BigDecimal, key: String): TransferView {
+    fun create(login: String, sourceId: Long, targetId: Long, amount: BigDecimal, key: String,
+               category: Category = Category.OTHER): TransferView {
         if (sourceId == targetId) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Accounts must differ")
         val clientId = repository.clientId(login)
             ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found")
         val id = UUID.randomUUID()
-        if (!repository.insertCreated(id, clientId, sourceId, targetId, amount, key)) {
+        if (!repository.insertCreated(id, clientId, sourceId, targetId, amount, key, category)) {
             val previous = repository.byClientAndKey(clientId, key)
                 ?: error("Idempotency record disappeared")
             if (previous.sourceAccountId != sourceId || previous.targetAccountId != targetId ||
-                previous.amount.compareTo(amount) != 0) {
+                previous.category != category || previous.amount.compareTo(amount) != 0) {
                 throw ResponseStatusException(HttpStatus.CONFLICT, "Idempotency key used for another request")
             }
             return toView(previous, clientId)
@@ -60,10 +62,13 @@ class TransferService(private val repository: TransferRepository) {
     }
 
     @Transactional(readOnly = true)
-    fun history(login: String): List<TransferView> {
+    fun history(login: String, filter: HistoryFilter = HistoryFilter()): List<TransferView> {
+        if (filter.from != null && filter.to != null && filter.from > filter.to) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid date range")
+        }
         val clientId = repository.clientId(login)
             ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found")
-        return repository.historyForClient(clientId).map { toView(it, clientId) }
+        return repository.historyForClient(clientId, filter).map { toView(it, clientId) }
     }
 
     @Transactional(readOnly = true)
@@ -91,7 +96,7 @@ class TransferService(private val repository: TransferRepository) {
         return TransferView(
             record.id, record.sourceAccountId, record.targetAccountId,
             record.amount, record.status, direction, record.rejectionReason,
-            record.createdAt, record.completedAt
+            record.createdAt, record.completedAt, record.category.takeIf { record.clientId == clientId }
         )
     }
 }

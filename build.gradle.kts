@@ -45,3 +45,21 @@ kotlin {
 tasks.withType<Test> {
 	useJUnitPlatform()
 }
+
+// Each development checkout owns its certificate. No private keys in Git.
+tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
+    val store = layout.buildDirectory.file("local/localhost.p12").get().asFile
+    val keytool = File(System.getProperty("java.home"), "bin/keytool")
+    doFirst {
+        store.parentFile.mkdirs()
+        if (!store.exists()) {
+            check(ProcessBuilder(keytool.absolutePath, "-genkeypair", "-alias", "localhost",
+                "-storetype", "PKCS12", "-keystore", store.absolutePath, "-storepass", "localdev",
+                "-keyalg", "RSA", "-keysize", "2048", "-validity", "365", "-dname", "CN=localhost",
+                "-ext", "SAN=DNS:localhost,IP:127.0.0.1").inheritIO().start().waitFor() == 0)
+        }
+        systemProperty("server.ssl.key-store", store.toURI().toString())
+        systemProperty("server.ssl.key-store-password", "localdev")
+        systemProperty("server.address", "127.0.0.1")
+    }
+}

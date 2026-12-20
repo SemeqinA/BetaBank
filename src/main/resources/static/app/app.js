@@ -1,7 +1,7 @@
 const state = { me: null, accounts: [], transfers: [], csrf: null, pending: null };
 const byId = (id) => document.getElementById(id);
 const rubles = (value) => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' }).format(Number(value));
-const dateTime = (value) => new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+const dateTime = (value) => new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Moscow', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 
 async function api(path, options = {}) {
   const response = await fetch(path, { credentials: 'same-origin', ...options });
@@ -88,19 +88,36 @@ function renderAccounts() {
       option.textContent = `${accountLabel(account)} — ${rubles(account.balance)}`;
       select.append(option);
     }
-    card.append(top, balance, number, actions);
+    const opening = document.createElement('p');
+    opening.className = 'field-hint';
+    opening.textContent = 'При открытии: ' + rubles(account.openingBalance);
+    card.append(top, balance, number, opening, actions);
     list.append(card);
   }
   byId('transfer-button').disabled = !select.options.length;
 }
 
+const categories = { OTHER: 'Прочее', FOOD: 'Продукты', TRANSPORT: 'Транспорт', HOME: 'Дом', LEISURE: 'Досуг' };
+for (const [code, label] of Object.entries(categories)) {
+  byId('category').add(new Option(label, code));
+  byId('filter-category').add(new Option(label, code));
+}
+
 function renderHistory() {
+  const totals = new Map();
+  const own = new Set(state.accounts.map(a => a.id));
+  for (const t of state.transfers) {
+    if (t.status !== 'COMPLETED' || t.direction !== 'OUTGOING' || own.has(t.targetAccountId)) continue;
+    totals.set(t.category, (totals.get(t.category) || 0) + Math.round(t.amount * 100));
+  }
+  byId('expenses').textContent = Array.from(totals, ([key, cents]) =>
+    categories[key] + ': ' + rubles(cents / 100)).join(' · ') || 'Нет расходов по выбранным условиям.';
   const list = byId('history-list');
   list.replaceChildren();
   if (!state.transfers.length) {
     const empty = document.createElement('p');
     empty.className = 'empty-state';
-    empty.textContent = 'Операций пока нет. Первый перевод появится здесь.';
+    empty.textContent = 'Нет операций по выбранным условиям.';
     list.append(empty);
     return;
   }
@@ -120,6 +137,7 @@ function renderHistory() {
     const relatedId = incoming ? transfer.sourceAccountId : transfer.targetAccountId;
     const related = state.accounts.find((account) => account.id === relatedId);
     detail.textContent = `${dateTime(transfer.createdAt)} · ${related ? accountLabel(related) : `Счёт #${relatedId}`}`;
+    if (transfer.category && !related) detail.textContent += ' · ' + categories[transfer.category];
     info.append(title, detail);
     const amount = document.createElement('div');
     amount.className = `history-amount ${rejected ? 'rejected' : incoming ? 'incoming' : ''}`;
@@ -132,10 +150,16 @@ function renderHistory() {
   }
 }
 
+let revision = 0;
 async function refresh() {
+  const current = ++revision;
+  const query = new URLSearchParams(new FormData(byId('filters')));
+  for (const key of [...query.keys()]) if (!query.get(key)) query.delete(key);
+  if (query.get('to') && query.get('from') > query.get('to')) throw new Error('Проверьте даты периода.');
   const [me, accounts, transfers, csrf] = await Promise.all([
-    api('/api/me'), api('/api/accounts'), api('/api/transfers'), api('/api/csrf')
+    api('/api/me'), api('/api/accounts'), api('/api/transfers?' + query), api('/api/csrf')
   ]);
+  if (revision !== current) return;
   state.me = me;
   state.accounts = accounts;
   state.transfers = transfers;
@@ -154,7 +178,8 @@ async function submitTransfer(event) {
   const message = byId('transfer-message');
   if (!/^\d{20}$/.test(targetAccountNumber)) return setNotice(message, 'Номер счёта должен содержать 20 цифр.', true);
   if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) return setNotice(message, 'Укажите положительную сумму с точностью до копеек.', true);
-  const signature = `${sourceAccountId}|${targetAccountNumber}|${amount}`;
+  const category = byId('category').value;
+  const signature = `${sourceAccountId}|${targetAccountNumber}|${amount}|${category}`;
   if (state.pending?.signature !== signature) state.pending = { signature, key: crypto.randomUUID() };
   const button = byId('transfer-button');
   button.disabled = true;
@@ -164,7 +189,7 @@ async function submitTransfer(event) {
     const result = await api('/api/transfers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', [state.csrf.headerName]: state.csrf.token },
-      body: JSON.stringify({ sourceAccountId, targetAccountNumber, amount, idempotencyKey: state.pending.key })
+      body: JSON.stringify({ sourceAccountId, targetAccountNumber, amount, category, idempotencyKey: state.pending.key })
     });
     state.pending = null;
     await refresh();
@@ -182,6 +207,8 @@ async function submitTransfer(event) {
   }
 }
 
+byId('filters').addEventListener('change', () => byId('refresh-button').click());
+byId('filters').addEventListener('reset', () => setTimeout(() => byId('refresh-button').click()));
 byId('transfer-form').addEventListener('submit', submitTransfer);
 byId('refresh-button').addEventListener('click', () => refresh().catch((error) => setNotice(byId('page-error'), error.message, true)));
 byId('logout-button').addEventListener('click', async () => {

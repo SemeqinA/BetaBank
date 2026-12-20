@@ -9,7 +9,7 @@ import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
 import org.junit.jupiter.api.Assertions.assertThrows
-import ru.coursework.onlinebank.transfer.TransferService
+import ru.coursework.onlinebank.transfer.*
 import java.math.BigDecimal
 import java.util.UUID
 
@@ -86,5 +86,24 @@ class TransferServiceIntegrationTests(
         val incoming = service.history("client2").first { it.id == result.id }
         assertEquals("INCOMING", incoming.direction)
         assertEquals("COMPLETED", incoming.status)
+    }
+
+    @Test
+    fun `filters respect ownership and keep the opening amount separate`() {
+        val source = accountId("40817810000000000001")
+        val target = accountId("40817810000000000003")
+        fun opening() = jdbc.queryForObject("SELECT amount FROM account_opening WHERE account_id=?", BigDecimal::class.java, source)
+        val initial = checkNotNull(opening())
+        val result = service.create("client1", source, target, BigDecimal.ONE, UUID.randomUUID().toString(), Category.HOME)
+        val day = result.createdAt.atZone(java.time.ZoneId.of("Europe/Moscow")).toLocalDate()
+        val filter = HistoryFilter(TransferStatus.COMPLETED, Direction.OUTGOING, Category.HOME, day, day)
+        assertEquals(true, service.history("client1", filter).any { it.id == result.id })
+        for (excluded in listOf(filter.copy(status = TransferStatus.REJECTED), filter.copy(category = Category.FOOD),
+            filter.copy(direction = Direction.INCOMING), filter.copy(from = null, to = day.minusDays(1)))) {
+            assertEquals(false, service.history("client1", excluded).any { it.id == result.id })
+        }
+        assertEquals(null, service.one("client2", result.id).category)
+        assertEquals(false, service.history("client2", HistoryFilter(category = Category.HOME)).any { it.id == result.id })
+        assertEquals(initial, opening())
     }
 }

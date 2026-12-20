@@ -22,6 +22,42 @@ class ConcurrentTransferIntegrationTests(
 ) {
     @Test
     @Timeout(20)
+    fun `credit overflow rolls back debit and transfer`() {
+        val suffix = UUID.randomUUID().toString().replace("-", "").take(15)
+        val login = "concurrent_$suffix"
+        val userId = jdbc.queryForObject(
+            "INSERT INTO bank_user (login, password_hash, full_name) VALUES (?, 'unused', 'Test') RETURNING id",
+            Long::class.java, login
+        )!!
+        fun createAccount(number: String, balance: String): Long = jdbc.queryForObject(
+            "INSERT INTO account (owner_id, account_number, balance) VALUES (?, ?, ?) RETURNING id",
+            Long::class.java, userId, number, BigDecimal(balance)
+        )!!
+
+        try {
+            val source = createAccount("S$suffix", "100.00")
+            val target = createAccount("T$suffix", "99999999999999999.99")
+            fun balances() = jdbc.queryForList(
+                "SELECT balance FROM account WHERE owner_id = ? ORDER BY id", BigDecimal::class.java, userId
+            )
+            val before = balances()
+            val error = org.junit.jupiter.api.Assertions.assertThrows(
+                org.springframework.dao.DataIntegrityViolationException::class.java
+            ) { service.create(login, source, target, BigDecimal.TEN, suffix) }
+            assertEquals("22003", (error.mostSpecificCause as java.sql.SQLException).sqlState)
+            val after = balances()
+            println("Rollback SQLSTATE 22003: $before -> $after")
+            assertEquals(before, after)
+            assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM transfer WHERE client_id=?", Int::class.java, userId))
+        } finally {
+            jdbc.update("DELETE FROM transfer WHERE client_id = ?", userId)
+            jdbc.update("DELETE FROM account WHERE owner_id = ?", userId)
+            jdbc.update("DELETE FROM bank_user WHERE id = ?", userId)
+        }
+    }
+
+    @Test
+    @Timeout(20)
     fun `concurrent transfers cannot spend the same balance twice`() {
         val suffix = UUID.randomUUID().toString().replace("-", "").take(15)
         val login = "concurrent_$suffix"

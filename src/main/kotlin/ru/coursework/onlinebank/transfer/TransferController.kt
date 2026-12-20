@@ -18,13 +18,28 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 import java.math.BigDecimal
 import java.util.UUID
+import java.time.LocalDate
+import org.springframework.web.bind.annotation.RequestParam
+
+enum class Category { OTHER, FOOD, TRANSPORT, HOME, LEISURE }
+enum class Direction { INCOMING, OUTGOING }
+enum class TransferStatus { COMPLETED, REJECTED, CREATED }
+
+data class HistoryFilter(
+    val status: TransferStatus? = null,
+    val direction: Direction? = null,
+    val category: Category? = null,
+    val from: LocalDate? = null,
+    val to: LocalDate? = null
+)
 
 data class CreateTransferRequest(
     @field:Positive val sourceAccountId: Long,
     @field:Positive val targetAccountId: Long? = null,
     @field:Pattern(regexp = "[0-9]{20}") val targetAccountNumber: String? = null,
     @field:DecimalMin("0.01") @field:Digits(integer = 17, fraction = 2) val amount: BigDecimal,
-    @field:NotBlank @field:Size(max = 100) val idempotencyKey: String
+    @field:NotBlank @field:Size(max = 100) val idempotencyKey: String,
+    val category: Category = Category.OTHER
 )
 
 @RestController
@@ -39,12 +54,19 @@ class TransferController(private val service: TransferService, private val repos
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Recipient account not found")
         return service.create(
             authentication.name, request.sourceAccountId, targetId,
-            request.amount, request.idempotencyKey
+            request.amount, request.idempotencyKey, request.category
         )
     }
 
     @GetMapping
-    fun history(authentication: Authentication): List<TransferView> = service.history(authentication.name)
+    fun history(
+        authentication: Authentication,
+        @RequestParam status: TransferStatus?,
+        @RequestParam direction: Direction?,
+        @RequestParam category: Category?,
+        @RequestParam from: LocalDate?,
+        @RequestParam to: LocalDate?
+    ): List<TransferView> = service.history(authentication.name, HistoryFilter(status, direction, category, from, to))
 
     @GetMapping("/{id}")
     fun one(@PathVariable id: UUID, authentication: Authentication): TransferView =

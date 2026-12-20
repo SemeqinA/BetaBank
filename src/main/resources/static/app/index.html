@@ -83,6 +83,8 @@
                      pattern="[0-9]{20}" maxlength="20" placeholder="20 цифр" required>
               <p class="field-hint">Номер своего счёта можно скопировать из карточки выше.</p>
 
+              <label for="category">Категория расхода</label>
+              <select id="category"></select>
               <label for="amount">Сумма, ₽</label>
               <input id="amount" name="amount" inputmode="decimal" autocomplete="off"
                      placeholder="0,00" required>
@@ -97,6 +99,16 @@
               <div><p class="eyebrow">АКТИВНОСТЬ</p><h2>История операций</h2></div>
               <button id="refresh-button" class="text-button" type="button">Обновить</button>
             </div>
+            <form id="filters">
+              <label>С (МСК)<input type="date" name="from"></label>
+              <label>По (МСК)<input type="date" name="to"></label>
+              <label>Статус<select name="status"><option value="">Все</option><option value="COMPLETED">Выполнены</option><option value="REJECTED">Отклонены</option></select></label>
+              <label>Направление<select name="direction"><option value="">Все</option><option value="INCOMING">Входящие</option><option value="OUTGOING">Исходящие</option></select></label>
+              <label>Расходы<select name="category" id="filter-category"><option value="">Все категории</option></select></label>
+              <button type="reset" class="text-button">Сбросить</button>
+            </form>
+            <h3>Расходы по категориям</h3>
+            <p id="expenses" aria-live="polite"></p>
             <div id="history-list" class="history-list" aria-live="polite">
               <p class="muted">Загружаем историю...</p>
             </div>

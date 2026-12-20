@@ -16,7 +16,8 @@ data class TransferRecord(
     val status: String,
     val rejectionReason: String?,
     val createdAt: Instant,
-    val completedAt: Instant?
+    val completedAt: Instant?,
+    val category: Category
 )
 
 data class LockedAccount(val id: Long, val ownerId: Long, val balance: BigDecimal, val status: String)
@@ -25,7 +26,7 @@ data class LockedAccount(val id: Long, val ownerId: Long, val balance: BigDecima
 class TransferRepository(private val jdbc: JdbcTemplate) {
     private val transferColumns = """
         id, client_id, source_account_id, target_account_id, amount,
-        idempotency_key, status, rejection_reason, created_at, completed_at
+        idempotency_key, status, rejection_reason, created_at, completed_at, category
     """.trimIndent()
 
     private val transferMapper = { rs: java.sql.ResultSet, _: Int ->
@@ -39,7 +40,8 @@ class TransferRepository(private val jdbc: JdbcTemplate) {
             rs.getString("status"),
             rs.getString("rejection_reason"),
             rs.getTimestamp("created_at").toInstant(),
-            rs.getTimestamp("completed_at")?.toInstant()
+            rs.getTimestamp("completed_at")?.toInstant(),
+            Category.valueOf(rs.getString("category"))
         )
     }
 
@@ -54,12 +56,12 @@ class TransferRepository(private val jdbc: JdbcTemplate) {
     ).firstOrNull()
 
     fun insertCreated(id: UUID, clientId: Long, sourceId: Long, targetId: Long,
-                      amount: BigDecimal, key: String): Boolean = jdbc.update(
+                      amount: BigDecimal, key: String, category: Category): Boolean = jdbc.update(
         """
-        INSERT INTO transfer (id, client_id, source_account_id, target_account_id, amount, idempotency_key)
-        VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (client_id, idempotency_key) DO NOTHING
+        INSERT INTO transfer (id, client_id, source_account_id, target_account_id, amount, idempotency_key, category)
+        VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (client_id, idempotency_key) DO NOTHING
         """.trimIndent(),
-        id, clientId, sourceId, targetId, amount, key
+        id, clientId, sourceId, targetId, amount, key, category.name
     ) == 1
 
     fun byClientAndKey(clientId: Long, key: String): TransferRecord? = jdbc.query(
@@ -72,18 +74,34 @@ class TransferRepository(private val jdbc: JdbcTemplate) {
         transferMapper, id
     ).firstOrNull()
 
-    fun historyForClient(clientId: Long): List<TransferRecord> = jdbc.query(
-        """
-        SELECT $transferColumns FROM transfer t
-        WHERE t.client_id = ? OR (
-            t.status = 'COMPLETED' AND EXISTS (
+    fun historyForClient(clientId: Long, filter: HistoryFilter): List<TransferRecord> {
+        val conditions = mutableListOf<String>()
+        val args = mutableListOf<Any>(clientId, clientId)
+        filter.status?.let { conditions += "t.status = ?"; args += it.name }
+        filter.direction?.let {
+            conditions += if (it == Direction.OUTGOING) "t.client_id = ?" else "t.client_id <> ?"
+            args += clientId
+        }
+        filter.category?.let {
+            conditions += "t.client_id = ? AND t.category = ?"
+            args += clientId
+            args += it.name
+        }
+        val zone = java.time.ZoneId.of("Europe/Moscow")
+        filter.from?.let { conditions += "created_at >= ?"; args += it.atStartOfDay(zone).toOffsetDateTime() }
+        filter.to?.let { conditions += "created_at < ?"; args += it.plusDays(1).atStartOfDay(zone).toOffsetDateTime() }
+        val extra = conditions.joinToString("") { " AND $it" }
+        return jdbc.query(
+            """
+            SELECT $transferColumns FROM transfer t
+            WHERE (t.client_id = ? OR (t.status = 'COMPLETED' AND EXISTS (
                 SELECT 1 FROM account a WHERE a.id = t.target_account_id AND a.owner_id = ?
-            )
+            ))) $extra
+            ORDER BY created_at DESC, id DESC
+            """.trimIndent(),
+            transferMapper, *args.toTypedArray()
         )
-        ORDER BY created_at DESC, id DESC
-        """.trimIndent(),
-        transferMapper, clientId, clientId
-    )
+    }
 
     fun canView(record: TransferRecord, clientId: Long): Boolean =
         record.clientId == clientId || (record.status == "COMPLETED" && jdbc.query(
